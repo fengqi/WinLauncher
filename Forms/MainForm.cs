@@ -38,15 +38,16 @@ namespace WinLauncher {
         // 处理托盘图标点击事件
         private void NotifyIcon_MouseClick(object sender, MouseEventArgs e) {
             if (e.Button == MouseButtons.Left) {
-                //AppListForm appListForm = new AppListForm();
                 if (appListForm == null || appListForm.IsDisposed) {
                     appListForm = new AppListForm();
                 }
                 if (appListForm.Visible) {
-                    appListForm.Close();
+                    appListForm.Hide();
                 }
                 else {
-                    appListForm.ShowDialog();
+                    appListForm.Show();
+                    appListForm.BringToFront();
+                    appListForm.Activate();
                 }
             }
         }
