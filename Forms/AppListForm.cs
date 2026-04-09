@@ -12,6 +12,7 @@ namespace WinLauncher.Forms {
     public partial class AppListForm : Form {
         private readonly AppManager appManager = new AppManager();
         private readonly Timer searchTimer = new Timer();
+        private bool suppressAutoHide;
 
         public AppListForm() {
             InitializeComponent();
@@ -71,7 +72,7 @@ namespace WinLauncher.Forms {
             appManager.IncreaseLaunchCount(appControl.GetAppInfo().ExePath);
             appManager.SaveAppList();
 
-            this.Close();
+            HideAppList();
         }
 
         private void AppControl_OnEdit(object sender, EventArgs e) {
@@ -90,7 +91,7 @@ namespace WinLauncher.Forms {
 
         // 关闭窗口
         private void CloseBtn_Click(object sender, EventArgs e) {
-            this.Close();
+            HideAppList();
         }
 
         // 选择应用
@@ -120,7 +121,13 @@ namespace WinLauncher.Forms {
         // 添加应用
         private void AddBtn_Click(object sender, EventArgs e) {
             selectApp.Filter = "快捷方式 (*.lnk)|*.lnk|应用程序 (*.exe)|*.exe";
-            selectApp.ShowDialog();
+            suppressAutoHide = true;
+            try {
+                selectApp.ShowDialog(this);
+            }
+            finally {
+                suppressAutoHide = false;
+            }
         }
 
         // 更新App列表
@@ -220,8 +227,10 @@ namespace WinLauncher.Forms {
         }
 
         private void AppListForm_Deactivate(object sender, EventArgs e) {
-            this.Close();
-            //GC.Collect();
+            if (suppressAutoHide) {
+                return;
+            }
+            HideAppList();
         }
 
         private void timer1_Tick(object sender, EventArgs e) {
@@ -236,6 +245,21 @@ namespace WinLauncher.Forms {
             }
             appLayoutPanel.Controls.Clear();
             searchTimer.Dispose();
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e) {
+            if (e.CloseReason == CloseReason.UserClosing) {
+                e.Cancel = true;
+                HideAppList();
+                return;
+            }
+
+            base.OnFormClosing(e);
+        }
+
+        private void HideAppList() {
+            searchTimer.Stop();
+            this.Hide();
         }
     }
 }
